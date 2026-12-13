@@ -13,9 +13,11 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;g
 .logo{font-weight:900;font-size:24px;color:#fff;cursor:pointer;white-space:nowrap;letter-spacing:-.5px}
 .logo span{color:#fff}
 #q{flex:1;max-width:520px;margin:0 auto;padding:10px 18px;border:0;border-radius:24px;font-size:15px;outline:none;background:rgba(255,255,255,.95);color:#222}
-.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 18px;scrollbar-width:thin}
-.chip{flex:none;border:0;padding:8px 16px;border-radius:20px;background:var(--card);color:var(--text);font-weight:600;cursor:pointer;box-shadow:var(--shadow);text-transform:capitalize}
+.cats{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px}
+#cats{background:var(--card);margin:12px 18px 6px;border-radius:18px;padding:14px;justify-content:center;box-shadow:var(--shadow)}
+.chip{flex:none;border:0;padding:11px 24px;font-size:16px;border-radius:24px;background:#222;color:var(--text);font-weight:600;cursor:pointer;box-shadow:var(--shadow);text-transform:capitalize}
 .chip.on{background:#fff;color:#000}
+.chip.lg{padding:16px 34px;font-size:20px;background:#fff;color:#000}
 main{padding:4px 18px 40px;max-width:1500px;margin:auto}
 h2{margin:10px 0 12px;font-size:18px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;grid-auto-flow:dense}
@@ -66,7 +68,8 @@ h2{margin:10px 0 12px;font-size:18px}
 <header>
   <div class="logo" id="home">Maerlant <span>snickereo</span></div>
   <input id="q" type="search" placeholder="Search games…" autocomplete="off">
-  <button class="nav" id="navShout">✨ Shoutout</button>
+  <button class="nav" id="gamble">Gamble game</button>
+  <button class="nav" id="navShout">Shoutout</button>
 </header>
 <div class="cats" id="cats"></div>
 <main>
@@ -85,7 +88,7 @@ h2{margin:10px 0 12px;font-size:18px}
 </div>
 <div id="shout">
   <button class="sm" id="edit" title="Edit names">✎</button>
-  <h1>Thanks to</h1>
+  <h1>Snickers:</h1>
   <div id="names"></div>
   <div class="row" id="addrow"><input id="newName" placeholder="Add a name…" maxlength="40"><button class="nav" id="addBtn" style="background:#fff;color:#000">Add</button></div>
   <div id="savebar"><button class="nav" id="saveBtn" style="background:#fff;color:#000">💾 Save for everyone</button><span id="sst"></span></div>
@@ -109,7 +112,7 @@ h2{margin:10px 0 12px;font-size:18px}
    ========================================================== */
 var PASSWORD="maerlant";
 
-var SID="1",MAX=500,BOOST=250,PER=96,PAGES=10;
+var SID="1",MAX=600,BOOST=250,PER=96,PAGES=12;
 var games=[],cat="all",$=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function img(g){return g.image||g.banner_image||g.thumbnail||""}
@@ -117,13 +120,28 @@ function img(g){return g.image||g.banner_image||g.thumbnail||""}
    A game is matched if its title contains the name. A game only shows up if the GamePix feed actually has it. */
 var POP=["among us","impostor","subway surfers","slope","run 3","2048","minecraft","tetris","pac-man","pacman","flappy","temple run","cut the rope","fireboy","moto x3m","drive mad","happy wheels","basket random","soccer random","retro bowl","8 ball","stickman","bubble shooter","mahjong","snake","crossy road","geometry dash","cookie clicker","shell shockers","krunker","slither","agar","bloons","fruit ninja","angry birds","plants vs","candy","uno","chess","sudoku","solitaire","monkey mart","basketball stars","penalty","football legends","drift","parking","traffic"];
 function popRank(g){var t=g.title.toLowerCase();for(var i=0;i<POP.length;i++)if(t.indexOf(POP[i])>-1)return i;return -1}
-var CAR=/car|racing|race|drift|driv|truck|parking|rally|kart|taxi|bus\b|moto|speed|stunt|road|traffic|parking|jeep|drag/i;
-var SOC=/soccer|football|penalty|goal|fifa|striker|keeper|futsal|world.?cup|league|kick/i;
+/* CATEGORIES: a game belongs to a category when its title/ID/feed-category contains one of these words.
+   Add or remove words (or whole categories) here. Keep the CATLIST order below to change the order of the chips. */
+var CATDEF={
+ cars:/car|racing|race|drift|driv|truck|parking|rally|kart|taxi|bus\b|moto|speed|stunt|road|traffic|jeep|drag/i,
+ soccer:/soccer|football|penalty|goal|fifa|striker|keeper|futsal|world.?cup|league|kick/i,
+ sports:/sport|basket|tennis|golf|bowling|boxing|volley|baseball|hockey|rugby|cricket|skate|ski|swim|athlet|olympic|billiard|pool/i,
+ puzzle:/puzzle|match|mahjong|sudoku|bubble|solitaire|2048|tetris|block|word|jewel|merge|brain|logic|jigsaw|sort/i,
+ action:/action|fight|ninja|battle|war|zombie|stickman|hero|sword|combat|monster|survival/i,
+ shooting:/shoot|gun|sniper|fps|bullet|rifle|archer/i,
+ adventure:/adventure|escape|quest|platform|jump|run|explor|treasure|temple|obby|parkour/i,
+ strategy:/strategy|tower|defense|defence|idle|clicker|tycoon|simulat|empire|farm|city|manage/i,
+ arcade:/arcade|classic|snake|pac|flappy|pong|retro|breakout|bounce/i,
+ casual:/girl|dress|makeup|cook|bake|kids|baby|princess|cute|pet|salon|fashion/i
+};
+var CATLIST=["all","cars","soccer","sports","puzzle","action","shooting","adventure","strategy","arcade","casual","io"];
 var IO=/(^|[\s.\-_])io($|[\s.\-_])|\.io/i,CS=[];
+function gtext(g){return g.title+" "+(g.namespace||"")+" "+(g.category||"")}
+function catName(c){return c=="io"?"IO":c.charAt(0).toUpperCase()+c.slice(1)}
 function isIo(g){return IO.test(g.title+" "+(g.namespace||""))}
-function inCat(g,c){return c=="all"||(c=="popular"?g._p>-1:c=="cars"?isCar(g):c=="soccer"?isSoc(g):c=="io"?isIo(g):(g.category||"").toLowerCase()==c)}
-function isCar(g){return CAR.test(g.title+" "+(g.namespace||"")+" "+(g.category||""))}
-function isSoc(g){return SOC.test(g.title+" "+(g.namespace||"")+" "+(g.category||""))}
+function inCat(g,c){return c=="all"||(c=="io"?isIo(g):!!CATDEF[c]&&CATDEF[c].test(gtext(g)))}
+function isCar(g){return CATDEF.cars.test(gtext(g))}
+function isSoc(g){return CATDEF.soccer.test(gtext(g))}
 async function load(){
   var seen={},err="",all=[],pages=[];
   for(var p=1;p<=PAGES;p++)pages.push(fetch("https://feeds.gamepix.com/v2/json?order=quality&page="+p+"&pagination="+PER+"&sid="+SID).then(function(r){return r.json()}).catch(function(e){err=String(e);return{}}));
@@ -134,6 +152,8 @@ async function load(){
   all.forEach(function(g,i){if(popRank(g)>-1){pick[i]=1;n++}});
   all.forEach(function(g,i){if(n<BOOST&&(isCar(g)||isSoc(g))){pick[i]=1;n++}});
   all.forEach(function(g,i){if(n<MAX&&!pick[i]){pick[i]=1;n++}});
+  var IO_EXTRA=10,ne=0; // add this many extra IO games on top of the limit
+  all.forEach(function(g,i){if(ne<IO_EXTRA&&!pick[i]&&isIo(g)){pick[i]=1;ne++}});
   games=all.filter(function(g,i){return pick[i]});
   games.forEach(function(g,i){g._o=i;g._p=popRank(g)});
   // Shuffle on every visit. Set KEEP_POPULAR_FIRST to false to mix popular games in with all the others.
@@ -143,8 +163,8 @@ async function load(){
   else shuf(games);
   if(!games.length){$("msg").textContent="Could not load the game feed ("+(err||"empty response")+"). Open this file locally or host it on your own site; some previews block outside requests.";return}
   $("msg").style.display="none";
-  var cs=["all","popular","cars","soccer","io"];games.forEach(function(g){var c=(g.category||"").toLowerCase();if(c&&cs.indexOf(c)<0)cs.push(c)});
-  $("cats").innerHTML=cs.map(function(c){return '<button class="chip'+(c=="all"?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+  var cs=CATLIST;
+  $("cats").innerHTML=cs.map(function(c){return '<button class="chip'+(c=="all"?' on':'')+'" data-c="'+esc(c)+'">'+esc(catName(c))+'</button>'}).join("");
   CS=cs;render();
 }
 function rank(g,q){
@@ -159,12 +179,12 @@ function render(){
   if(q){ // searching: look through the WHOLE site, ignore the selected category
     list=games.map(function(g,i){return{g:g,r:rank(g,q),i:i}}).filter(function(x){return x.r>-1}).sort(function(a,b){return a.r-b.r||a.i-b.i}).map(function(x){return x.g});
     var cm=CS.filter(function(c){return c!="all"&&c.indexOf(q)>-1});
-    $("catmatch").innerHTML=cm.map(function(c){return '<button class="chip" data-c="'+esc(c)+'">\u{1F4C2} '+esc(c)+'</button>'}).join("");
+    $("catmatch").innerHTML=cm.map(function(c){return '<button class="chip lg" data-c="'+esc(c)+'">'+esc(catName(c))+'</button>'}).join("");
     $("title").textContent='Results for "'+q+'" ('+list.length+')';
   }else{
     list=games.filter(function(g){return inCat(g,cat)});
     $("catmatch").innerHTML="";
-    $("title").textContent=(cat=="all"?"Popular games":cat)+" ("+list.length+")";
+    $("title").textContent=(cat=="all"?"Popular games":catName(cat)+" Games")+" ("+list.length+")";
   }
   // Poki-style: on the front page only (no search, "all" category), some tiles are 2x2.
   // Every BIG_EVERY-th game among the first BIG_RANGE games gets a big tile. Set BIG_EVERY to 0 to turn it off.
@@ -177,13 +197,16 @@ function pickCat(e){var b=e.target.closest(".chip");if(!b)return;cat=b.dataset.c
 $("cats").onclick=pickCat;$("catmatch").onclick=pickCat;
 $("q").oninput=render;
 $("home").onclick=function(){showView("games");$("q").value="";cat="all";[].forEach.call(document.querySelectorAll(".chip"),function(x,i){x.classList.toggle("on",i===0)});render();scrollTo(0,0)};
-$("grid").onclick=function(e){
-  var t=e.target.closest(".g");if(!t)return;
-  var g=games.filter(function(x){return String(x.id)===t.dataset.id})[0];if(!g)return;
+function openGame(g){
   $("ptitle").textContent=g.title;
   $("frameWrap").innerHTML='<iframe src="'+esc(g.url)+'" allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe>';
   $("player").classList.add("open");
+}
+$("grid").onclick=function(e){
+  var t=e.target.closest(".g");if(!t)return;
+  var g=games.filter(function(x){return String(x.id)===t.dataset.id})[0];if(g)openGame(g);
 };
+$("gamble").onclick=function(){if(games.length)openGame(games[Math.floor(Math.random()*games.length)])};
 $("back").onclick=function(){if(document.fullscreenElement)document.exitFullscreen();$("frameWrap").innerHTML="";$("player").classList.remove("open")};
 $("fs").onclick=function(){
   var el=$("frameWrap");
