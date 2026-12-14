@@ -69,6 +69,7 @@ h2{margin:10px 0 12px;font-size:18px}
   <div class="logo" id="home">Maerlant <span>snickereo</span></div>
   <input id="q" type="search" placeholder="Search games…" autocomplete="off">
   <button class="nav" id="gamble">Gamble game</button>
+  <button class="nav" id="abBtn">Adblock: ON</button>
   <button class="nav" id="navShout">Shoutout</button>
 </header>
 <div class="cats" id="cats"></div>
@@ -118,7 +119,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function img(g){return g.image||g.banner_image||g.thumbnail||""}
 /* POPULAR GAMES: names listed here are moved to the top (first = highest). Add or remove names freely.
    A game is matched if its title contains the name. A game only shows up if the GamePix feed actually has it. */
-var POP=["among us","impostor","subway surfers","slope","run 3","2048","minecraft","tetris","pac-man","pacman","flappy","temple run","cut the rope","fireboy","moto x3m","drive mad","happy wheels","basket random","soccer random","retro bowl","8 ball","stickman","bubble shooter","mahjong","snake","crossy road","geometry dash","cookie clicker","shell shockers","krunker","slither","agar","bloons","fruit ninja","angry birds","plants vs","candy","uno","chess","sudoku","solitaire","monkey mart","basketball stars","penalty","football legends","drift","parking","traffic"];
+var POP=["among us","impostor","mystery hunt","subway surfers","slope","run 3","2048","minecraft","tetris","pac-man","pacman","flappy","temple run","cut the rope","fireboy","moto x3m","drive mad","happy wheels","basket random","soccer random","retro bowl","8 ball","stickman","bubble shooter","mahjong","snake","crossy road","geometry dash","cookie clicker","shell shockers","krunker","slither","agar","bloons","fruit ninja","angry birds","plants vs","candy","uno","chess","sudoku","solitaire","monkey mart","basketball stars","penalty","football legends","drift","parking","traffic"];
 function popRank(g){var t=g.title.toLowerCase();for(var i=0;i<POP.length;i++)if(t.indexOf(POP[i])>-1)return i;return -1}
 /* CATEGORIES: a game belongs to a category when its title/ID/feed-category contains one of these words.
    Add or remove words (or whole categories) here. Keep the CATLIST order below to change the order of the chips. */
@@ -134,17 +135,293 @@ var CATDEF={
  arcade:/arcade|classic|snake|pac|flappy|pong|retro|breakout|bounce/i,
  casual:/girl|dress|makeup|cook|bake|kids|baby|princess|cute|pet|salon|fashion/i
 };
-var CATLIST=["all","cars","soccer","sports","puzzle","action","shooting","adventure","strategy","arcade","casual","io"];
+var CATLIST=["all","3d","cars","soccer","sports","puzzle","action","shooting","adventure","strategy","arcade","casual","io"];
 var IO=/(^|[\s.\-_])io($|[\s.\-_])|\.io/i,CS=[];
 function gtext(g){return g.title+" "+(g.namespace||"")+" "+(g.category||"")}
-function catName(c){return c=="io"?"IO":c.charAt(0).toUpperCase()+c.slice(1)}
+function catName(c){return c=="io"?"IO":c=="3d"?"3D":c.charAt(0).toUpperCase()+c.slice(1)}
+/* 3D CATEGORY: games listed here (plus any title containing "3D") count as 3D. Add titles separated by | */
+var T3S="|Stack Fire Ball|Drift King|GTA Simulator|Real Flight Simulator|Masked Special Forces|Highway Traffic|Stickman GTA City|Mystery Hunt|Madalin Stunt Cars Pro|Wasteland Shooters|CS Online|Drift Hunters Pro|FPS Strike|Geometry Dart 3D|Guerrillas io|Checkout Frenzy|WarStrike|Velocity Rush|Dublix|Escape Car|Crazy Strike Force|Mob City|Highway Racer Pro|Burnout City|Cat Simulator|Bus Subway Runner|Super Car Driving|Backflip Challenge|Basketball io|8 Ball Pool Billiard|Fast Food Rush|Escape Car 2|Legendary Sniper|ArmedForces.io|99 Nights in the Forest|2 Player Crazy Racer|Crazy Drifter|Drift Rider|Super Mini Racing|Highway Cars|Pixelmon Town|Pinball Simulator|CubeCraft Survival|Cube Worlds|Stunt Rider|Taxi Simulator|Army Combat|Crazy Karts|Masked Forces Zombie Survival|Motorbike Stunt Simulator|Airplane Racer|Stunt Simulator 2|Urban Sniper|Nova Billiard|Rome Simulator|Drift Fury|Kawaii Shooter|Moto Trials|FNF Funk 3D|Police Traffic|Fall Brainrots|Supercars Drift|Survival Island|Bandits Multiplayer PvP|Agent Smith|Survival Karts|Poly Racing Cars|Highway Moto|Highway Racer 2|City Stunts|Fort Drifter|Offroad Rally|Shortcut Race|Crazy Car Arena|Dark Ninja Hanjo|Battle Royale Simulator|Subway Idle 3D|Hover Racer Pro|Idle Dev Startup|Farming Island|Kingdom Battle 3D|Legends Arena|Global Guesser|Powerslide Kart Simulator|Fast Food Manager|Jacks Village|Survival Craft|Alien Sky Invasion|Steal Brainrots Multiplayer|Archer Hero|Skibidi Toilet io|Pixel Driver|Crazy Parking Fury|Monster Truck City Parking|ATV Highway Traffic|Dockyard Tank Parking|Hover Racer|Egg Helix|Squid Race Simulator|Storm City Mafia|Mech Shooter|Funny Shooter Bro|Zombie Road|Steal Brainrot Heist|Run 3 Space|Run FreezeNova|Marble Run|Crazy Cattle 3D|Blocky Parkour Ninja|Hook Wars|Tractor Farming Simulator|The Farmer|Skateboard Marathon|Voxel World|Crazy Moto Racing|Trains io|War of Ships io|Dont Fall io|ToonZ io|CobraZ.io Classic|Drako IO|Among Impostor|Mini Cars Racing|Stick Guys Defense|War Simulator|Motorbike Traffic|";
+function isThree(g){return /3d/i.test(g.title)||T3S.indexOf("|"+g.title+"|")>-1}
 function isIo(g){return IO.test(g.title+" "+(g.namespace||""))}
-function inCat(g,c){return c=="all"||(c=="io"?isIo(g):!!CATDEF[c]&&CATDEF[c].test(gtext(g)))}
+function inCat(g,c){return c=="all"||(c=="io"?isIo(g):c=="3d"?isThree(g):!!CATDEF[c]&&CATDEF[c].test(gtext(g)))}
 function isCar(g){return CATDEF.cars.test(gtext(g))}
 function isSoc(g){return CATDEF.soccer.test(gtext(g))}
+/* GAMES SWITCH: false = no games at all (the site stays empty). Set to true to load the games again. */
+var GAMES_ON=false;
+/* ONLINEGAMES.IO GAMES (embed list). One game per line:  Title|embed path|image path
+   Paths starting with "c:" use cloud.onlinegames.io, all others use www.onlinegames.io. Add a line to add a game, delete a line to remove one. */
+var OG_BASE="https://www.onlinegames.io/games/",OG_CLOUD="https://cloud.onlinegames.io/games/",OG_IMG="https://www.onlinegames.io/media/posts/";
+var OG_RAW=`Stack Fire Ball|2021/unity/stack-fire-ball/index.html|184/responsive/Stack-Fire-Ball-Game-xs.jpg
+Drift King|2024/unity/drift-king/index.html|729/responsive/Drift-King-xs.jpg
+GTA Simulator|2023/unity2/gta-simulator/index.html|416/responsive/GTA-Simulator-xs.jpg
+Real Flight Simulator|c:2023/unity2/real-flight-simulator/index.html|342/responsive/Real-Flight-Simulator-2-xs.jpg
+Masked Special Forces|2022/unity2/masked-special-forces/index.html|310/responsive/Masked-Special-Forces-FPS-xs.jpg
+Highway Traffic|2022/unity/highway-traffic/index.html|32/responsive/Highway-Traffic-2-xs.jpg
+Stickman GTA City|c:2024/unity3/stickman-gta-city/index-og.html|900/responsive/stickman-gta-city-free-xs.jpg
+Stickman Parkour|c:2024/construct/219/stickman-parkour/index-og.html|871/responsive/stickman-parkour-OG-xs.jpg
+Madalin Stunt Cars Pro|2023/unity/madalin-stunt-cars-pro/index.html|401/responsive/Madalin-Stunt-Cars-Pro-Game-xs.jpg
+Wasteland Shooters|2021/unity2/wasteland-shooters/index.html|218/responsive/Wasteland-Shooters-xs.jpg
+CS Online|2023/unity2/cs-online/index.html|434/responsive/CS-Online-xs.jpg
+Drift Hunters Pro|2023/unity/drift-hunters-pro/index.html|397/responsive/Drift-Hunters-Pro-xs.jpg
+FPS Strike|c:2024/unity2/fps-strike/index-og.html|902/responsive/fps-strike-online-xs.jpg
+Geometry Dart 3D|c:2026/unity/geometry-dart-3d/game.html|1433/responsive/geometry-dart-3d-2-xs.webp
+Guerrillas io|2023/unity2/guerrillas-io/index.html|423/responsive/Guerillas-io-xs.jpg
+Get On Top|2024/code/6/get-on-top/index.html|697/responsive/Get-on-Top-xs.jpg
+Snaker io|c:2026/more/snaker-io/game.html|1261/responsive/snaker-io-xs.webp
+Basket Hoop|c:2024/construct/311/basket-hoop/index-og.html|843/responsive/Basket-Hoop-xs.jpg
+Edys Car Simulator|2022/unity/edys-car-simulator/index.html|238/responsive/Edys-Car-Simulator-Online-xs.jpg
+WarStrike|c:2024/unity3/warstrike/index-og.html|870/responsive/WarStrike-Online-xs.jpg
+Police Chase Drifter|2021/3/police-chase-drifter/index.html|155/responsive/Police-Chase-Drifter-Online-xs.jpg
+Velocity Rush|c:2026/unity/velocity-rush/game.html|1265/responsive/velocity-rush-xs.webp
+Golf Bit|c:2026/construct/328/golf-bit/game.html|1289/responsive/golf-bit-xs.webp
+Escape Car|c:2025/unity2/escape-car/index-og.html|1000/responsive/Escape-Car-xs.jpg
+Stickman Destruction|2021/unity3/stickman-destruction/index.html|233/responsive/Stickman-Destruction-xs.jpg
+Crazy Strike Force|2023/unity/crazy-strike-force/index.html|366/responsive/Crazy-Strike-Force-xs.jpg
+Highway Racer Pro|2024/unity/highway-racer-pro/index.html|822/responsive/Highway-Racer-Pro-xs.jpg
+Block Blast|c:2024/unity3/block-blast/index-og.html|876/responsive/block-blast-xs.jpg
+Burnout City|c:2024/unity/burnout-city/index-og.html|861/responsive/burnoutcity-xs.jpg
+Cat Simulator|2022/unity4/cat-simulator/index.html|330/responsive/Cat-Simulator-Online-xs.jpg
+Bus Subway Runner|2022/unity/bus-subway-runner/index.html|235/responsive/Bus-Subway-Runner-Game-xs.jpg
+Super Car Driving|c:2024/unity2/super-car-driving/index-og.html|854/responsive/supercardriving-2-xs.jpg
+Basketball io|2022/unity3/basketball-io/index.html|302/responsive/Basketball-io-2-xs.jpg
+8 Ball Pool Billiard|2022/unity3/8-ball-pool-billiard/index.html|442/responsive/8-Ball-Pool-Billiard-xs.jpg
+Four Colors|2023/code/four-colors/index.html|535/responsive/Four-Colors-xs.jpg
+Escape Car 2|c:2026/unity/escape-car-2/game.html|1381/responsive/escape-car-2-2-xs.webp
+Legendary Sniper|2021/unity3/legendary-sniper/index.html|596/responsive/Legendary-Sniper-xs.jpg
+Mahjong|c:2025/unity/mahjong/index-og.html|966/responsive/Mahjong-xs.jpg
+ArmedForces.io|2021/unity3/armedforces-io/index.html|234/responsive/Armed-Forces-io-xs.jpg
+Egg Car Racing|c:2024/construct/289/egg-car-racing/index-og.html|910/responsive/egg-car-racing-xs.jpg
+2 Player Crazy Racer|2022/unity3/2-player-crazy-racer/index.html|617/responsive/2-Player-Crazy-Racer-xs.jpg
+Crazy Drifter|2022/unity3/crazy-drifter/index.html|314/responsive/Crazy-Drifter-xs.jpg
+Drift Rider|2023/unity3/drift-rider/index.html|553/responsive/Drift-Rider-xs.jpg
+Super Mini Racing|2022/unity4/super-mini-racing/index.html|819/responsive/Super-Mini-Racing-xs.jpg
+Highway Cars|2023/construct/211/highway-cars/index.html|598/responsive/Highway-Cars-xs.jpg
+Crazy Cattle 3D|c:2025/unity3/crazy-cattle-3d/index-og.html|1004/responsive/Crazy-Cattle-3D-xs.jpg
+Pixelmon Town|c:2025/html/pixelmon-town/game.html|1214/responsive/pixelmon-town-xs.webp
+Nuts and Bolts Puzzle|c:2025/unity/nuts-and-bolts-puzzle/index-og.html|965/responsive/nuts-and-bolts-puzzle-xs.jpg
+Car Football|2023/construct/198/car-football/index.html|405/responsive/Car-Football-xs.jpg
+Pinball Simulator|2021/unity2/pinball-simulator/index.html|460/responsive/Pinball-Simulator-xs.jpg
+CubeCraft Survival|c:2025/unity4/cubecraft-survival/index-og.html|1113/responsive/cubecraft-survival-xs.webp
+Geometry Escape|c:2024/construct/299/geometry-escape/index-og.html|905/responsive/Geometry-Escape-xs.jpg
+Basketball King|c:2024/construct/316/basketball-king/index-og.html|907/responsive/basketball-king-xs.jpg
+Cube Worlds|c:2025/html/cube-worlds/index-og.html|986/responsive/Cube-Worlds-xs.jpg
+Hero Rush Tower Defense|2023/unity/hero-rush-tower-defense/index.html|491/responsive/Hero-Rush-Tower-Defense-Play-xs.jpg
+Stunt Rider|2024/unity/stunt-rider/index.html|674/responsive/Stunt-Rider-Online-xs.jpg
+Taxi Simulator|2022/unity/taxi-simulator/index.html|465/responsive/Taxi-Simulator-xs.jpg
+Monster Survivors|c:2025/unity/monster-survivors/index-og.html|942/responsive/Monster-survivors-xs.jpg
+Crazy Karts|2024/unity/crazy-karts/index.html|740/responsive/Crazy-Karts-xs.jpg
+Solitaire|c:2025/html/solitaire/index-og.html|1007/responsive/solitaire-xs.jpg
+Motorbike Stunt Simulator|c:2021/unity/motorbike-stunt-simulator/index-og.html|1045/responsive/motorbike_stunt_simulator_game-2-xs.webp
+Airplane Racer|2022/unity/airplane-racer/index.html|268/responsive/Airplane-Racer-xs.jpg
+Stunt Simulator 2|2021/unity3/stunt-simulator-2/index.html|765/responsive/Stunt-simulator-2-xs.jpg
+Tank Racing|2022/construct/151/tank-racing/index.html|484/responsive/Tank-Racing-Online-xs.jpg
+Urban Sniper|2022/unity2/urban-sniper/index.html|322/responsive/Urban-Sniper-Game-xs.jpg
+Fire and Water|2023/construct/179/fire-and-water/index.html|469/responsive/Fire-and-Water-xs.jpg
+Nova Billiard|2021/unity2/nova-billiard/index.html|456/responsive/Nova-Billiard-Game-xs.jpg
+Neon Racer|2021/4/neon-racer/index.html|173/responsive/Neon-Racer-2-xs.jpg
+Football King|2024/construct/226/football-king/index.html|739/responsive/Football-King-xs.jpg
+Tank Arena|c:2025/construct/293/tank-arena/index-og.html|956/responsive/Tank-Arena-Online-xs.jpg
+Marble Run|c:2026/galatrix/marble-run/game.html|1354/responsive/marble-run-xs.webp
+Among Impostor|2023/construct/234/among-impostor/index.html|472/responsive/Among-Impostor-xs.jpg
+Mystery Hunt|c:2026/galatrix/mystery-hunt/game.html|1448/responsive/mystery-hunt-3-xs.webp
+State io Wars|2024/construct/233/state-io-wars/index.html|685/responsive/State-io-Wars-xs.jpg
+Moto Trials|2021/unity/moto-trials/index.html|523/responsive/Moto-Trials-xs.jpg
+Police Traffic|2021/unity/police-traffic/index.html|187/responsive/Pollice-Traffic-xs.jpg
+Basketball Slam Dunk|2021/unity2/basketball-slam-dunk/index.html|200/responsive/Basketball-Slam-Dunk-xs.jpg
+Supercars Drift|2023/unity3/supercars-drift/index.html|628/responsive/SuperCars-Drift-xs.jpg
+Dinosaur Game|2023/q2/dinosaur-game/index.html|417/responsive/Dinosaur-Game-Online-xs.jpg
+Head Soccer 2022|2023/construct/280/head-soccer-2022/index.html|624/responsive/Head-Soccer-2022-xs.jpg
+Survival Karts|c:2024/unity3/survival-karts/index-og.html|887/responsive/survival-karts-play-xs.jpg
+Motorbike Traffic|2021/unity/motorbike-traffic/index.html|419/responsive/Motorbike-Traffic-Game-xs.jpg
+Mini Cars Racing|c:2021/unity/mini-cars-racing/index-og.html|1010/responsive/Mini-Cars-Racing-xs.jpg
+Skibidi Toilet io|2023/construct/242/skibidi-toilet-io/index.html|540/responsive/Skibidi-Toilet-xs.jpg
+Poly Racing Cars|c:2022/unity3/poly-racing-cars/index-og.html|835/responsive/Poly-racing-cars-image-xs.jpg
+Highway Moto|c:2024/unity/highway-moto/index-og.html|851/responsive/highway-moto-xs.jpg
+Highway Racer 2|2022/unity2/highway-racer-2/index.html|323/responsive/Highway-Racer-2-xs.jpg
+City Stunts|2023/unity3/city-stunts/index.html|629/responsive/City-Stunts-Game-xs.jpg
+Offroad Rally|2023/unity2/offroad-rally/index.html|461/responsive/Offroad-Rally-xs.jpg
+Snake Football|2023/construct/200/snake-football/index.html|706/responsive/Snake-Football-xs.jpg
+Crazy Car Arena|2022/unity3/crazy-car-arena/index.html|317/responsive/Crazy-Car-Arena-Game-xs.jpg
+Kings io|c:2025/construct/208/kings-io/index-og.html|952/responsive/Kings-io-xs.jpg
+Monster Truck Booster|c:2024/construct/223/monster-truck-booster/index-og.html|925/responsive/monster-truck-booster-xs.jpg
+Trains io|2023/construct/235/trains-io/index.html|470/responsive/Trains-io-Game-xs.jpg
+Hover Racer Pro|2021/unity/hover-racer-pro/index.html|572/responsive/Hover-Racer-Pro-xs.jpg
+Cookie Clicker Pro|c:2025/unity/cookie-clicker-pro/index-og.html|971/responsive/Cookie-Clicker-Pro-Game-xs.jpg
+2048|c:2025/html/2048/index.html|916/responsive/2048-xs.jpg
+Chess FreezeNova|c:2025/unity3/chess/index-og.html|1116/responsive/chess-freezenova-xs.webp
+Drako IO|c:2022/unity/drako-io/game.html|1304/responsive/drako-io-xs.webp
+Dont Fall io|2021/unity/dont-fall-io/index.html|182/responsive/Dont-Fall-io-2-xs.jpg
+CobraZ.io Classic|2022/unity/cobraz-io-classic/index.html|546/responsive/Cobraz.io-Classic-xs.jpg
+Snake Wars|2024/unity/snake-wars/index.html|638/responsive/Snake-Wars-Free-Game-xs.jpg
+Hill Climb Cars|2021/3/hill-climb-cars/index.html|648/responsive/Hill-Climb-Cars-xs.jpg
+ToonZ io|2021/unity3/toonz-io/index.html|230/responsive/Toonz-io-Game-xs.jpg
+Monster Truck City Parking|2021/unity/monster-truck-city-parking/index.html|582/responsive/Monster-Truck-City-Parking-xs.jpg
+Head Basketball|2022/unity/head-basketball/index.html|486/responsive/Head-Basketball-xs.jpg
+War of Ships io|2022/unity3/war-of-ships-io/index.html|509/responsive/War-of-Ships-io-xs.jpg
+Head Soccer Football|2022/unity/head-soccer-football/index.html|482/responsive/Head-Soccer-Football-xs.jpg
+Run 3 Space|2023/construct/192/run-3-space/index.html|579/responsive/Run-3-Space-xs.jpg
+Snake|c:2024/phaser/snake/index-og.html|919/responsive/snake-xs.jpg
+Burnout Drift Hunter|2022/unity4/burnout-drift-hunter/index.html|327/responsive/Burnout-Drift-Hunter-Online-xs.jpg
+Geometry Dash FreezeNova|2023/q2/geometry-dash-freezenova/index.html|510/responsive/Geometry-Dash-FreezeNova-xs.jpg
+Fort Drifter|2022/unity3/fort-drifter/index.html|592/responsive/Fort-Drifter-xs.jpg
+Hover Racer|2021/unity3/hover-racer/index.html|224/responsive/Hover-Racer-Game-xs.jpg
+Crazy Moto Racing|c:2022/unity3/crazy-moto-racing/index-og.html|931/responsive/crazy-moto-racing-xs.jpg
+Love Tester|2021/3/love-tester/index.html|152/responsive/love-tester-xs.jpg
+Galatrix Online|https://play.wgplayground.com/ifr/91e9716e53d6346e6d8e6d311b27fbb9|1437/responsive/galatrix-512-xs.webp
+Checkout Frenzy|c:2025/unity/checkout-frenzy/index-og.html|974/responsive/checkout-frenzy-cashier-game-xs.jpg
+Dublix|c:2025/unity4/dublix/game-og.html|1126/responsive/dublix-xs.webp
+Mob City|2021/unity3/mob-city/index.html|418/responsive/Mob-City-xs.jpg
+Poop Clicker|2024/construct/292/poop-clicker/index.html|742/responsive/Poop-Clicker-xs.jpg
+Backflip Challenge|c:2026/unity/backflip-challenge/game.html|1203/responsive/backflip-challenge-xs.webp
+Drunken Duel|2024/code/2/drunken-duel/index.html|698/responsive/Drunken-Duel-xs.jpg
+Fast Food Rush|c:2025/unity/fast-food-rush/index-og.html|979/responsive/fast-food-rush-xs.jpg
+99 Nights in the Forest|c:2026/unity/99-nights-in-the-forest-survival/game.html|1190/responsive/99-nights-in-the-forest-xs.webp
+Cake Match Puzzle|c:2024/unity3/cake-match-puzzle/index-og.html|908/responsive/55-xs.jpg
+Galactic Driver|2022/construct/65/galactic-driver/index.html|815/responsive/Galactic-Driver-xs.jpg
+Geometry Vector|c:2026/construct/329/geometry-vector/game.html|1246/responsive/geometry-vector-xs.webp
+Evil Santa|2021/1/evil-santa/index.html|539/responsive/Evil-Santa-Game-xs.jpg
+Secret Sniper Agent|2022/construct/129/secret-sniper-agent/index.html|753/responsive/Secret-Sniper-Agent-xs.jpg
+Nova Clicker|c:2024/construct/314/nova-clicker/index-og.html|981/responsive/Nova-Clicker-xs.jpg
+Army Combat|2021/unity/army-combat/index.html|664/responsive/Army-Combat-xs.jpg
+Masked Forces Zombie Survival|2021/unity3/masked-forces-zombie-survival/index.html|225/responsive/Masked-Forces-Zombie-Survival-Online-xs.jpg
+Troll Level|c:2024/unity2/troll-level/index-og.html|857/responsive/troll-level-online-xs.jpg
+Kick The Dummy|2022/construct/153/kick-the-dummy/index.html|414/responsive/Kick-The-Dummy-Game-xs.jpg
+Draw The Bridge|2021/4/draw-the-bridge/index.html|164/responsive/Draw-the-Bridge-Game-xs.jpg
+Xmas Cookie Clicker|2023/construct/288/xmas-cookie-clicker/index.html|588/responsive/Xmas-Cookie-Clicker-xs.jpg
+Sniper Elite|2021/1/sniper-elite/index.html|127/responsive/Sniper-Elite-Online-xs.jpg
+Archer Hero|2023/unity/archer-hero/index.html|364/responsive/Archer-Hero-Online-xs.jpg
+Rome Simulator|2021/unity/rome-simulator/index.html|634/responsive/Rome-Simulator-2-xs.jpg
+Find It|c:2025/unity/find-it/index-og.html|940/responsive/Find-It-xs.jpg
+Drift Fury|2023/unity/drift-fury/index.html|650/responsive/Drift-Fury-xs.jpg
+Kawaii Shooter|c:2024/unity/kawaii-shooter/index-og.html|844/responsive/Kawaii-Shooter-xs.jpg
+FNF Funk 3D|2022/unity/fnf-funk-3d/index.html|613/responsive/FNF-Funk-3D-xs.jpg
+Fall Brainrots|c:2026/unity/fall-brainrots/game.html|1194/responsive/fall-brainrots-xs.webp
+Survival Island|c:2024/unity2/survival-island/index-og.html|970/responsive/Survival-Island-xs.jpg
+Bandits Multiplayer PvP|2021/unity2/bandits-multiplayer-pvp/index.html|487/responsive/Bandits-Multiplayer-PvP-xs.jpg
+Hero Dragon Power|2023/unity/hero-dragon-power/index.html|365/responsive/Hero-Dragon-Power-Game-xs.jpg
+Princess Influencer Salon|2021/3/princess-influencer-salon/index.html|485/responsive/Princess-Influencer-Salon-xs.jpg
+American Touchdown|2021/unity3/american-touchdown/index.html|545/responsive/American-Touchdown-Game-xs.jpg
+Pyramid Solitaire|c:2025/html/solitaire/index-og.html#pyramid|1006/responsive/pyramid-Solitaire-xs.jpg
+SpartaHoppers|c:2025/construct/227/spartahoppers/index-og.html|949/responsive/sparta-hoppers-game-xs.jpg
+Nova Craft|c:2024/more2/nova-craft/index.html|841/responsive/Nova-Craft-xs.jpg
+Unicorn Beauty Salon|2021/1/unicorn-beauty-salon/index.html|517/responsive/Unicorn-Beauty-Salon-xs.jpg
+Agent Smith|2021/unity/agent-smith/index.html|189/responsive/Agent-Smith-2-xs.jpg
+Wedding Beauty Salon|2021/2/wedding-beauty-salon/index.html|421/responsive/Wedding-Beauty-Salon-xs.jpg
+Fun Party Makeup|2021/4/fun-party-makeup/index.html|723/responsive/Fun-Party-Makeup-xs.jpg
+Kick the Pirate|c:2022/construct/92/kick-the-pirate/index-og.html|1012/responsive/Kick-The-Pirate-xs.jpg
+Age Of Battle|c:2026/unity/age-of-battle/game.html|1201/responsive/age-of-battle-xs.webp
+Stick Guys Defense|2022/unity3/stick-guys-defense/index.html|476/responsive/Stick-Guys-Defense-xs.jpg
+Five Nights at Poppy|c:2025/unity2/five-nights-at-poppy/index-og.html|992/responsive/Five-Nights-at-Poppy-xs.jpg
+Crazy Stickman Physics|2023/construct/185/crazy-stickman-physics/index.html|715/responsive/Crazy-Stickman-Physics-xs.jpg
+Romantic Secret Kiss|2021/3/romantic-secret-kiss/index.html|483/responsive/Romantic-Secret-Kiss-xs.jpg
+Mad Doctor|2021/4/mad-doctor/index.html|494/responsive/Mad-Doctor-xs.jpg
+War Simulator|2021/unity2/war-simulator/index.html|821/responsive/War-Simulator-xs.jpg
+Kick the Alien|c:2021/4/kick-the-alien/index-og.html|997/responsive/Kick-the-Alien-xs.jpg
+Rescue Helicopter|2021/2/rescue-helicopter/index.html|468/responsive/Rescue-Helicopter-xs.jpg
+Voxel World|c:2025/unity/voxel-world/index-og.html|937/responsive/voxel-world-xs.jpg
+Zombie Sniper|2022/construct/116/zombie-sniper/index.html|745/responsive/Zombie-Sniper-xs.jpg
+Blocky Parkour Ninja|2022/construct/156/blocky-parkour-ninja/index.html|440/responsive/Blocky-Parkour-Ninja-xs.jpg
+Shortcut Race|2023/construct/237/shortcut-race/index.html|492/responsive/Shortcut-Race-xs.jpg
+Dark Ninja Hanjo|2023/unity/dark-ninja-hanjo/index.html|451/responsive/Dark-Ninja-Hanjo-xs.jpg
+Battle Royale Simulator|2022/unity3/battle-royale-simulator/index.html|633/responsive/Battle-Royale-Simulator-xs.jpg
+Jeep Racing|2023/freezenova.com/jeep-racing/index.html|564/responsive/Jeep-Racing-xs.jpg
+Farming Island|c:2025/unity/farming-island/index-og.html|988/responsive/farming-island-xs.jpg
+Princess Beauty Salon|2021/1/princess-beauty-salon/index.html|525/responsive/Princess-Beauty-Salon-xs.jpg
+Cross the Road|2023/unity/cross-the-road/index.html|734/responsive/Cross-the-Road-xs.jpg
+Subway Idle 3D|2022/unity4/subway-idle-3d/index.html|586/responsive/Subway-Idle-xs.jpg
+Idle Dev Startup|2023/unity3/idle-dev-startup/index.html|566/responsive/Idle-Dev-Startup-Game-xs.jpg
+First Day of School|2021/3/first-day-of-school/index.html|514/responsive/First-Day-of-School-xs.jpg
+Jungle Mart|c:2026/construct/339/jungle-mart/game.html|1247/responsive/jungle-mart-xs.webp
+Idle Restaurant|2023/unity2/idle-restaurant/index.html|453/responsive/Idle-Restaurant-xs.jpg
+Car Wash|2023/unity2/car-wash/index.html|407/responsive/Car-Wash-Online-Game-xs.jpg
+Army Driver|2022/construct/63/army-driver/index.html|424/responsive/Army-Driver-xs.jpg
+Truck Racing|2022/construct/144/truck-racing/index.html|712/responsive/Truck-Racing-xs.jpg
+Draw the Car Path|c:2021/4/draw-the-car-path/index-og.html|936/responsive/draw-the-car-path-xs.jpg
+Tiny Crash Fighters|2023/construct/285/tiny-crash-fighters/index.html|622/responsive/Tiny-Crash-Fighters-xs.jpg
+Kingdom Battle 3D|c:2025/unity2/kingdom-battle-3d/index-og.html|991/responsive/Kingdom-Battle-3D-xs.jpg
+Owl and Rabbit Fashion|2021/2/owl-and-rabbit-fashion/index.html|475/responsive/Owl-and-Rabbit-Fashion-xs.jpg
+Legends Arena|2023/unity2/legends-arena/index.html|608/responsive/Legends-Arena-xs.jpg
+Global Guesser|c:2025/html/global-guesser/index-og.html#/|972/responsive/global-guesser-xs.jpg
+Darkness Survivors|2024/q2/darkness-survivors/index.html|696/responsive/Darkness-Survivors-xs.jpg
+Monster Truck Racing|2021/1/monster-truck-racing/index.html|826/responsive/Monster-Truck-Racing-xs.jpg
+Powerslide Kart Simulator|2022/unity3/powerslide-kart-simulator/index.html|578/responsive/Powerslide-Kart-Simulator-xs.jpg
+Apocalypse Truck|c:2021/1/apocalypse-truck/index-og.html|1015/responsive/apocalypse-truck-xs.jpg
+Capybara Clicker Pro|2023/q2/capybara-clicker-pro/index.html|554/responsive/Capybara-Clicker-Pro-xs.jpg
+Love Tester Story|c:2024/construct/225/love-tester-story/index-og.html|816/responsive/Love-Tester-Story-xs.jpg
+Fast Food Manager|c:2025/unity4/fast-food-manager/index-og.html|1114/responsive/fast-food-manager-xs.webp
+Jacks Village|2021/unity/jacks-village/index.html|493/responsive/Jacks-Village-xs.jpg
+Davo|c:2025/construct/302/davo/index-og.html|1115/responsive/davo-xs.webp
+Mini Shooters|2021/5/mini-shooters/index.html|206/responsive/Mini-Shooters-Online-xs.jpg
+Survival Craft|2022/unity/survival-craft/index.html|593/responsive/Survival-Craft-Game-xs.jpg
+Tile Match|c:2025/unity/tile-match/index-og.html|939/responsive/tile-match-xs.jpg
+Alien Sky Invasion|2021/unity3/alien-sky-invasion/index.html|594/responsive/Alien-Sky-Invasion-xs.jpg
+Deer Hunter|2021/1/deer-hunter/index.html|591/responsive/Deer-Hunter-xs.jpg
+Steal Brainrots Multiplayer|c:2026/unity/steal-brainrots-multiplayer/game.html|1340/responsive/steal-brainrots-multiplayer-2-xs.webp
+Kingdom Attack|2021/unity3/kingdom-attack/index.html|371/responsive/Kingdom-Attack-xs.jpg
+Julie Beauty Salon|c:2021/1/julie-beauty-salon/index-og.html|1011/responsive/Julie-Beauty-Salon-xs.jpg
+F1 Drift Racer|2022/construct/134/f1-drift-racer/index.html|504/responsive/F1-Drift-Racer-xs.jpg
+City Police Cars|c:2021/2/city-police-cars/index-og.html|1053/responsive/city_police_cars_game-4-xs.webp
+Train Racing|2022/construct/120/train-racing/index.html|445/responsive/Train-Racing-Game-xs.jpg
+Pixel Driver|c:2021/unity3/pixel-driver/index-og.html|990/responsive/Pixel-Driver-xs.jpg
+Crazy Parking Fury|2022/unity3/crazy-parking-fury/index.html|643/responsive/Crazy-Parking-Fury-xs.jpg
+Crown Defense|c:2025/construct/337/crown-defense/index-og.html|1098/responsive/crown-defense-online-xs.webp
+Draw the Bird Path|2022/construct/147/draw-the-bird-path/index.html|587/responsive/Draw-the-Bird-Path-xs.jpg
+ATV Highway Traffic|2021/unity/atv-highway-traffic/index.html|668/responsive/ATV-Highway-Traffic-xs.jpg
+Blocky Blast|2022/unity3/blocky-blast/index.html|551/responsive/Blocky-Blast-xs.jpg
+Limousine Simulator|2021/4/limousine-simulator/index.html|701/responsive/Limousine-Simulator-xs.jpg
+Solitaire Adventure|2022/unity4/solitaire-adventure/index.html|519/responsive/Solitaire-Adventure-Tripeaks-xs.jpg
+Rooftop Duel|c:2025/construct/213/rooftop-duel/index-og.html|1002/responsive/Rooftop-Duel-Online-xs.jpg
+Soul Essence Adventure|2022/unity2/soul-essence-adventure/index.html|549/responsive/Soul-Essence-Adventure-xs.jpg
+Perfect First Date|2021/3/perfect-first-date/index.html|532/responsive/Perfect-First-Date-xs.jpg
+Tractor Farming Simulator|2022/unity/tractor-farming-simulator/index.html|552/responsive/Tractor-Farming-Simulator-xs.jpg
+Monster Truck Race Arena|c:2021/3/monster-truck-race-arena/index-og.html|996/responsive/Monster-Truck-Race-Arena-xs.jpg
+Galactic Sniper|2021/2/galactic-sniper/index.html|719/responsive/Galactic-Sniper-xs.jpg
+Paradise Girls|2021/4/paradise-girls/index.html|556/responsive/Pradise-Girls-xs.jpg
+Princesses Prom Night|2021/3/princesses-prom-night/index.html|498/responsive/Princesses-Prom-Night-xs.jpg
+Crazy Hill Climb|2023/construct/209/crazy-hill-climb/index.html|520/responsive/Crazy-Hill-Climb-xs.jpg
+Speedrun Parkour|2022/construct/145/speedrun-parkour/index.html|759/responsive/Speedrun-Parkour-xs.jpg
+Formula 1 Driver|2022/construct/133/formula-1-driver/index.html|497/responsive/Formula-1-Driver-xs.jpg
+Witch Beauty Salon|2021/2/witch-beauty-salon/index.html|544/responsive/Witch-Beauty-Salon-xs.jpg
+Zombie War Defense|2022/unity/zombie-war-defense/index.html|466/responsive/Zombie-War-Defense-Game-xs.jpg
+Monster Truck Mountain Climb|c:2021/2/monster-truck-mountain-climb/index-og.html|924/responsive/monster-truck-mountain-climb-xs.jpg
+Draw Here|2021/unity2/draw-here/index.html|567/responsive/Draw-Here-xs.jpg
+Paw Clicker|c:2025/construct/331/paw-clicker/index-og.html|1077/responsive/Paw-Clicker-xs.webp
+Hook Wars|2023/unity3/hook-wars/index.html|610/responsive/Hook-Wars-xs.jpg
+Mr Space Bullet|2021/4/mr-space-bullet/index.html|707/responsive/Mr-Space-Bullet-xs.jpg
+Mafia Getaway Cars|c:2025/construct/298/mafia-getaway-cars/index-og.html|982/responsive/Mafia-Getaway-Cars-xs.jpg
+Pets Beauty Salon|2021/2/pets-beauty-salon/index.html|474/responsive/Pets-Beauty-Salon-xs.jpg
+Ultimate Moto|c:2021/2/ultimate-moto/index-og.html|1020/responsive/ultimate-moto-xs.jpg
+The Farmer|2022/unity/the-farmer/index.html|533/responsive/The-Farmer-xs.jpg
+Skateboard Marathon|2022/unity3/skateboard-marathon/index.html|518/responsive/Skateboard-Marathon-xs.jpg
+Treasure Hunter|2022/construct/164/treasure-hunter/index.html|812/responsive/Treasure-Hunter-xs.jpg
+Speed Drift Racing|2022/construct/124/speed-drift-racing/index.html|801/responsive/Speed-Drift-Racing-xs.jpg
+Run FreezeNova|c:2026/unity/run-3/game.html|1181/responsive/run-freezenova-xs.webp
+Cool Brainrot Clicker|c:2025/construct/335/cool-brainrot-clicker/index-og.html|1104/responsive/cool-brainrot-clicker-xs.webp
+Dockyard Tank Parking|2021/unity/dockyard-tank-parking/index.html|603/responsive/Dockyard-Tank-Parking-xs.jpg
+Kick the Zombie|2021/2/kick-the-zombie/index.html|755/responsive/kick-the-zombie-xs.jpg
+Baby Beauty Salon|2021/2/baby-beauty-salon/index.html|774/responsive/Baby-Beauty-Salon-xs.jpg
+Egg Helix|2022/unity2/egg-helix/index.html|604/responsive/Egg-Helix-xs.jpg
+Crazy Ball Adventures|2021/unity2/crazy-ball-adventures/index.html|760/responsive/Crazy-Ball-Game-xs.jpg
+Futuristic Racer|c:2021/2/futuristic-racer/index-og.html|1051/responsive/futuristic_racer_game-xs.webp
+Racing Cars|2021/1/racing-cars/index.html|661/responsive/Racing-Cars-xs.jpg
+Squid Race Simulator|2021/unity3/squid-race-simulator/index.html|950/responsive/squid-race-simulator-xs.jpg
+Storm City Mafia|2022/unity/storm-city-mafia/index.html|480/responsive/Storm-City-Mafia-xs.jpg
+Mech Shooter|2022/unity/mech-shooter/index.html|649/responsive/Mech-Shooter-xs.jpg
+Funny Shooter Bro|2024/unity/funny-shooter-bro/index.html|735/responsive/Funny-Shooter-Bro-xs.jpg
+Jeep Driver|c:2021/1/jeep-driver/index-og.html|1039/responsive/jeep-driver-game-3-xs.webp
+Racing Cars 2|2021/4/racing-cars-2/index.html|762/responsive/Racing-Cars-2-xs.jpg
+Sweet Sugar Match|2022/unity/sweet-sugar-match/index.html|576/responsive/Sweet-Sugar-Match-xs.jpg
+Zombie Road|2021/unity2/zombie-road/index.html|631/responsive/Zombie-Road-xs.jpg
+Geometry Rash|2023/construct/279/geometry-rash/index.html|616/responsive/Geometry-Rash-xs.jpg
+Dino Chaos Idle|2023/unity3/dino-chaos-idle/index.html|614/responsive/Dino-Chaos-Idle-xs.jpg
+Draw the Truck Bridge|2022/construct/149/draw-the-truck-bridge/index.html|724/responsive/Draw-the-Truck-Bridge-xs.jpg
+Jul Moto Racing|c:2022/construct/122/jul-moto-racing/index-og.html|1041/responsive/jul_moto_racing_game-2-xs.webp
+Steal Brainrot Heist|c:2026/unity/steal-brainrot-heist/game.html|1180/responsive/steal-brainrot-heist-2-xs.webp`;
+var EXTRA=OG_RAW.split("\n").map(function(l,i){var a=l.split("|");if(a.length<3)return null;var e=a[1].trim();return{id:"og"+i,title:a[0].trim(),url:e.indexOf("http")==0?e:e.indexOf("c:")==0?OG_CLOUD+e.slice(2):OG_BASE+e,image:OG_IMG+a[2].trim(),namespace:"",category:""}}).filter(Boolean);
+
 async function load(){
-  var seen={},err="",all=[],pages=[];
-  for(var p=1;p<=PAGES;p++)pages.push(fetch("https://feeds.gamepix.com/v2/json?order=quality&page="+p+"&pagination="+PER+"&sid="+SID).then(function(r){return r.json()}).catch(function(e){err=String(e);return{}}));
+  var seen={},err="",all=EXTRA.slice(),pages=[];
+  for(var p=1;p<=(GAMES_ON?PAGES:0);p++)pages.push(fetch("https://feeds.gamepix.com/v2/json?order=quality&page="+p+"&pagination="+PER+"&sid="+SID).then(function(r){return r.json()}).catch(function(e){err=String(e);return{}}));
   var res=await Promise.all(pages);
   res.forEach(function(d){(d.items||[]).forEach(function(g){if(g.url&&!seen[g.id]){seen[g.id]=1;all.push(g)}})});
   // Pick: car + soccer games first (up to BOOST), then fill with the best of the rest up to MAX
@@ -161,7 +438,7 @@ async function load(){
   var KEEP_POPULAR_FIRST=true;
   if(KEEP_POPULAR_FIRST)games=shuf(games.filter(function(g){return g._p>-1})).concat(shuf(games.filter(function(g){return g._p<0})));
   else shuf(games);
-  if(!games.length){$("msg").textContent="Could not load the game feed ("+(err||"empty response")+"). Open this file locally or host it on your own site; some previews block outside requests.";return}
+  if(!games.length){$("msg").textContent="Could not load the game feed ("+(err||"empty response")+").";return}
   $("msg").style.display="none";
   var cs=CATLIST;
   $("cats").innerHTML=cs.map(function(c){return '<button class="chip'+(c=="all"?' on':'')+'" data-c="'+esc(c)+'">'+esc(catName(c))+'</button>'}).join("");
@@ -197,9 +474,30 @@ function pickCat(e){var b=e.target.closest(".chip");if(!b)return;cat=b.dataset.c
 $("cats").onclick=pickCat;$("catmatch").onclick=pickCat;
 $("q").oninput=render;
 $("home").onclick=function(){showView("games");$("q").value="";cat="all";[].forEach.call(document.querySelectorAll(".chip"),function(x,i){x.classList.toggle("on",i===0)});render();scrollTo(0,0)};
+/* ==========================================================
+   ADBLOCK (uBlock-Origin style, limited by what a web page can do)
+   - Game popups, new tabs and "redirect the whole site" tricks are blocked (sandboxed frames + window.open blocked).
+   - Anything on THIS page that loads from a host in AD_HOSTS, or matches AD_SEL, is removed.
+   - Add your own hosts/selectors below. Ads drawn INSIDE a game's own frame cannot be removed from here.
+   ========================================================== */
+var AB=true,ABN=0;
+var AD_HOSTS=["doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google.","adnxs.com","taboola.com","outbrain.com","popads.net","propellerads.com","adsterra.com","exoclick.com","juicyads.com","mgid.com","revcontent.com","pubmatic.com","rubiconproject.com","criteo.com","amazon-adsystem.com"];
+var AD_SEL="ins.adsbygoogle,[id^='google_ads'],[id*='div-gpt-ad'],.ad-banner,.ad-container,.adsbox";
+var SANDBOX="allow-scripts allow-same-origin allow-pointer-lock allow-orientation-lock allow-forms";
+function abLabel(){$("abBtn").textContent="Adblock: "+(AB?"ON":"OFF")+(AB&&ABN?" ("+ABN+" blocked)":"")}
+function isAdUrl(u){u=String(u||"");return AD_HOSTS.some(function(h){return u.indexOf(h)>-1})}
+function isAdNode(n){return n.nodeType==1&&((n.src&&isAdUrl(n.src))||(n.matches&&n.matches(AD_SEL)))}
+var _wo=window.open;
+window.open=function(){if(AB){ABN++;abLabel();return null}return _wo.apply(window,arguments)};
+new MutationObserver(function(ms){if(!AB)return;ms.forEach(function(m){m.addedNodes.forEach(function(n){
+  if(n.nodeType!=1)return;
+  if(isAdNode(n)){n.remove();ABN++;abLabel();return}
+  [].forEach.call(n.querySelectorAll?n.querySelectorAll(AD_SEL+",iframe[src],script[src],img[src]"):[],function(c){if(isAdNode(c)){c.remove();ABN++;abLabel()}});
+})})}).observe(document.documentElement,{childList:true,subtree:true});
+$("abBtn").onclick=function(){AB=!AB;abLabel()};
 function openGame(g){
   $("ptitle").textContent=g.title;
-  $("frameWrap").innerHTML='<iframe src="'+esc(g.url)+'" allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe>';
+  $("frameWrap").innerHTML='<iframe '+(AB?'sandbox="'+SANDBOX+'" ':'')+'src="'+esc(g.url)+'" allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe>';
   $("player").classList.add("open");
 }
 $("grid").onclick=function(e){
